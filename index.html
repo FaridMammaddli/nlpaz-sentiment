@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mətnin sentiment analizi — nlp.az</title>
+  <meta name="description" content="Azərbaycan dilində cümlənin müsbət, neytral və ya mənfi olduğunu süni intellekt modeli ilə təyin edin.">
+  <link rel="icon" href="https://nlp.az/assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Manrope:wght@600;800&family=Raleway:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="glow" aria-hidden="true"></div>
+
+  <header class="top reveal">
+    <a class="home" href="https://nlp.az" aria-label="nlp.az ana səhifəsinə qayıt">
+      <span class="home-arrow" aria-hidden="true">←</span> nlp.az
+    </a>
+    <div class="partners">
+      <img src="https://nlp.az/assets/65b156b211a2de81bdad1e7b-frame-14.png" alt="KiberTech" width="160" height="80">
+      <img src="https://nlp.az/assets/65b156b40f1ed4b18bc5923a-frame-13.png" alt="ADA Universiteti" width="160" height="80">
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h1 class="reveal">Cümlənin <span class="hl">əhval-ruhiyyəsini</span> bir anda öyrənin</h1>
+      <p class="lede reveal">Azərbaycan dilində istənilən cümləni yazın. Süni intellekt modeli onun müsbət, neytral və ya mənfi olduğunu təyin edəcək.</p>
+    </section>
+
+    <section class="panel reveal" aria-label="Sentiment analizi">
+      <form class="input-side" id="form" novalidate>
+        <label class="zone-label" for="text">Cümlə</label>
+        <textarea id="text" name="text" rows="5" maxlength="500" spellcheck="false" autocomplete="off"
+                  placeholder="Məsələn: Bu film həqiqətən möhtəşəm idi, hər kəsə tövsiyə edirəm."></textarea>
+        <div class="controls">
+          <span class="counter mono" id="counter" aria-live="off">0 / 500</span>
+          <span class="hint">Ctrl + Enter</span>
+          <button type="submit" class="analyze" id="analyze">Analiz et</button>
+        </div>
+        <p class="error" id="error" role="alert" hidden></p>
+        <div class="examples">
+          <span class="examples-label" id="examples-label">Nümunələr</span>
+          <div class="chips" role="group" aria-labelledby="examples-label" id="chips"></div>
+        </div>
+      </form>
+
+      <div class="result-side" id="result" data-state="idle" aria-live="polite">
+        <div class="zone-head">
+          <span class="zone-label">Nəticə</span>
+          <span class="demo-badge" id="demo-badge" hidden>Demo rejimi: nümunə cavab, model deyil</span>
+        </div>
+
+        <div class="verdict-row">
+          <p class="verdict" id="verdict">—</p>
+          <p class="confidence mono" id="confidence"></p>
+        </div>
+        <p class="status" id="status">Cümlə yazın və ya nümunələrdən birini seçin.</p>
+
+        <div class="spectrum" aria-hidden="true">
+          <div class="spectrum-track"><span class="marker" id="marker"></span></div>
+          <div class="spectrum-ends"><span>Mənfi</span><span>Neytral</span><span>Müsbət</span></div>
+        </div>
+
+        <ul class="bars" id="bars">
+          <li data-cls="negative"><span class="bar-name">Mənfi</span><span class="bar"><span class="fill"></span></span><span class="pct mono">–</span></li>
+          <li data-cls="neutral"><span class="bar-name">Neytral</span><span class="bar"><span class="fill"></span></span><span class="pct mono">–</span></li>
+          <li data-cls="positive"><span class="bar-name">Müsbət</span><span class="bar"><span class="fill"></span></span><span class="pct mono">–</span></li>
+        </ul>
+
+        <p class="meta mono" id="meta"></p>
+      </div>
+    </section>
+
+    <section class="about reveal" aria-labelledby="about-title">
+      <div class="about-text">
+        <h2 id="about-title">Necə işləyir</h2>
+        <p>Model <strong>AzSST</strong> verilənlər bazası üzərində öyrədilib: 11&nbsp;855 Azərbaycan dilində cümlə, hər biri mənfi, neytral və ya müsbət kimi işarələnib.
+           Əsas model <span id="model-name">Qwen3-8B</span>-dir; o, QLoRA üsulu ilə bu cümlələr üzərində əlavə öyrədilib və neytral cümlələri daha yaxşı tanımaq üçün xüsusi
+           (neutral-aware v2) rejimlə tənzimlənib.</p>
+        <p class="limits">Model tək cümlələr üçün nəzərdə tutulub və latın əlifbası ilə yazılmış Azərbaycan mətnində ən yaxşı işləyir. Neytral cümlələr ən çətin sinifdir:
+           nəticələri yoxlanış vasitəsi kimi deyil, nümayiş kimi qəbul edin.</p>
+      </div>
+      <dl class="figures">
+        <div><dt>Cümlə</dt><dd class="mono" id="fig-rows">11&nbsp;855</dd></div>
+        <div><dt>Test cümlələri</dt><dd class="mono" id="fig-test">1&nbsp;776</dd></div>
+        <div><dt>Dəqiqlik (test)</dt><dd class="mono" id="fig-acc">71,1%</dd></div>
+        <div><dt>Makro-F1 (test)</dt><dd class="mono" id="fig-f1">0,676</dd></div>
+      </dl>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span>© 2026 nlp.az</span>
+    <span>ADA Universiteti · KiberTech</span>
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
