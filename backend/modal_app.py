@@ -31,6 +31,7 @@ CLASS_TOKEN_IDS = [15, 16, 17]   # "0", "1", "2" in the Qwen3 tokenizer (run_con
 MAX_LENGTH = 256
 MAX_CHARS, MIN_CHARS = 500, 3
 RATE_PER_MINUTE = 30             # per client IP, per container
+GLOBAL_RATE_PER_MINUTE = 240     # all callers together (one container at most)
 MODEL_LABEL = "Qwen3-8B · neutral-aware v2"
 ALLOWED_ORIGINS = [o for o in os.environ.get("ALLOWED_ORIGINS", "https://nlp.az,https://www.nlp.az,https://faridmammaddli.github.io,http://localhost:5178,http://127.0.0.1:5178").split(",") if o]
 LABELS = ["negative", "neutral", "positive"]
@@ -138,20 +139,28 @@ class Sentiment:
             text: str
 
         def client_ip(req):
-            fwd = req.headers.get("x-forwarded-for", "")
-            return fwd.split(",")[0].strip() if fwd else (req.client.host if req.client else "?")
+            # The leftmost X-Forwarded-For entry is written by the client and can be faked; the rightmost one is appended
+            # by Modal's ingress proxy, so that is the address used for the per-IP limit.
+            fwd = [p.strip() for p in req.headers.get("x-forwarded-for", "").split(",") if p.strip()]
+            return fwd[-1] if fwd else (req.client.host if req.client else "?")
+
+        rate_lock = threading.Lock()
+        all_hits = []                            # global limit across all callers: a backstop if per-IP limits are evaded
 
         def allow(ip):
             now = time.time()
-            q = [t for t in self.hits.get(ip, []) if now - t < 60]
-            if len(q) >= RATE_PER_MINUTE:
+            with rate_lock:
+                all_hits[:] = [t for t in all_hits if now - t < 60]
+                q = [t for t in self.hits.get(ip, []) if now - t < 60]
+                if len(q) >= RATE_PER_MINUTE or len(all_hits) >= GLOBAL_RATE_PER_MINUTE:
+                    self.hits[ip] = q
+                    return False
+                q.append(now)
+                all_hits.append(now)
                 self.hits[ip] = q
-                return False
-            q.append(now)
-            self.hits[ip] = q
-            if len(self.hits) > 5000:           # keep memory bounded
-                self.hits = {k: v for k, v in self.hits.items() if v and now - v[-1] < 60}
-            return True
+                if len(self.hits) > 5000:        # keep memory bounded
+                    self.hits = {k: v for k, v in self.hits.items() if v and now - v[-1] < 60}
+                return True
 
         @api.get("/health")
         def health():
